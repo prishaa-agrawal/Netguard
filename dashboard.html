@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetGuard — Live Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:      #020b0f;
+    --surface: #041520;
+    --border:  #0e3a52;
+    --accent:  #00e5ff;
+    --red:     #ff3c5a;
+    --yellow:  #ffc800;
+    --green:   #39ff14;
+    --text:    #c8e8f0;
+    --muted:   #4a7a8a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier New', monospace;
+    padding: 24px;
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 {
+    font-size: 1.4rem;
+    letter-spacing: 5px;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,229,255,0.4);
+  }
+  #status {
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: var(--green);
+  }
+  #status::before { content: '● '; }
+
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 18px;
+    text-align: center;
+  }
+  .stat-card .label {
+    font-size: 0.65rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .stat-card .value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: var(--red);
+  }
+  .stat-card .value.green { color: var(--green); }
+  .stat-card .value.yellow { color: var(--yellow); }
+  .stat-card .value.cyan { color: var(--accent); }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+  }
+  .card h3 {
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  th {
+    background: #020b0f;
+    color: var(--accent);
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(14,58,82,0.4);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  tr:hover td { background: rgba(0,229,255,0.03); }
+
+  .badge {
+    padding: 2px 8px;
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    border-radius: 2px;
+    border: 1px solid;
+    white-space: nowrap;
+  }
+  .CRITICAL { color: #ff3c5a; border-color: #ff3c5a; background: rgba(255,60,90,0.1); }
+  .HIGH     { color: #ff7090; border-color: #ff7090; background: rgba(255,112,144,0.1); }
+  .MEDIUM   { color: #ffc800; border-color: #ffc800; background: rgba(255,200,0,0.1); }
+  .LOW      { color: #00e5ff; border-color: #00e5ff; background: rgba(0,229,255,0.1); }
+
+  .attack-tag {
+    font-size: 0.7rem;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+  .src-ip { color: #aaa; font-size: 0.78rem; }
+  .detail-cell { color: var(--muted); font-size: 0.75rem; max-width: 240px;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  footer {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  @media (max-width: 700px) {
+    .stat-row { grid-template-columns: 1fr 1fr; }
+    .grid-2   { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ NETGUARD // SOC DASHBOARD</h1>
+  <span id="status">LIVE</span>
+</header>
+
+<!-- Stats row -->
+<div class="stat-row">
+  <div class="stat-card">
+    <span class="label">Total Alerts</span>
+    <span class="value" id="total">—</span>
+  </div>
+  <div class="stat-card">
+    <span class="label">Critical</span>
+    <span class="value" id="cnt-critical">—</span>
+  </div>
+  <div class="stat-card">
+    <span class="label">High</span>
+    <span class="value yellow" id="cnt-high">—</span>
+  </div>
+  <div class="stat-card">
+    <span class="label">Medium / Low</span>
+    <span class="value cyan" id="cnt-other">—</span>
+  </div>
+</div>
+
+<!-- Charts + table -->
+<div class="grid-2">
+  <div class="card">
+    <h3>Alerts by Attack Type</h3>
+    <canvas id="typeChart" height="200"></canvas>
+  </div>
+  <div class="card">
+    <h3>Severity Distribution</h3>
+    <canvas id="sevChart" height="200"></canvas>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:20px;">
+  <h3>Recent Alerts (last 50)</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Timestamp</th>
+        <th>Attack Type</th>
+        <th>Source IP</th>
+        <th>Severity</th>
+        <th>Detail</th>
+      </tr>
+    </thead>
+    <tbody id="alert-table"></tbody>
+  </table>
+</div>
+
+<footer>NETGUARD v1.0 — refreshing every 3s — for authorized use only</footer>
+
+<script>
+let typeChart, sevChart;
+
+const COLORS = ['#ff3c5a','#00e5ff','#ffc800','#39ff14','#a855f7','#f97316'];
+const chartOpts = {
+  plugins: {
+    legend: {
+      labels: { color: '#c8e8f0', font: { family: 'Courier New', size: 11 } }
+    }
+  }
+};
+
+function initCharts() {
+  typeChart = new Chart(document.getElementById('typeChart'), {
+    type: 'doughnut',
+    data: { labels: [], datasets: [{ data: [], backgroundColor: COLORS, borderWidth: 0 }] },
+    options: { ...chartOpts }
+  });
+  sevChart = new Chart(document.getElementById('sevChart'), {
+    type: 'bar',
+    data: {
+      labels: ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'],
+      datasets: [{
+        data: [0, 0, 0, 0],
+        backgroundColor: ['#ff3c5a', '#ff7090', '#ffc800', '#00e5ff'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      ...chartOpts,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#4a7a8a', font: { family: 'Courier New', size: 10 } }, grid: { color: '#071e2d' } },
+        y: { ticks: { color: '#4a7a8a', font: { family: 'Courier New', size: 10 } }, grid: { color: '#071e2d' } }
+      }
+    }
+  });
+}
+
+async function refresh() {
+  try {
+    const [statsRes, alertsRes] = await Promise.all([
+      fetch('/api/stats'), fetch('/api/alerts')
+    ]);
+    const stats  = await statsRes.json();
+    const alerts = await alertsRes.json();
+
+    // Stat cards
+    document.getElementById('total').textContent = stats.total || 0;
+    const byType = stats.by_type || {};
+    // severity counts from alert list
+    const sev = { CRITICAL:0, HIGH:0, MEDIUM:0, LOW:0 };
+    alerts.forEach(a => { if (sev[a.severity] !== undefined) sev[a.severity]++; });
+    document.getElementById('cnt-critical').textContent = sev.CRITICAL;
+    document.getElementById('cnt-high').textContent     = sev.HIGH;
+    document.getElementById('cnt-other').textContent    = sev.MEDIUM + sev.LOW;
+
+    // Update charts
+    typeChart.data.labels              = Object.keys(byType);
+    typeChart.data.datasets[0].data   = Object.values(byType);
+    typeChart.update();
+    sevChart.data.datasets[0].data    = [sev.CRITICAL, sev.HIGH, sev.MEDIUM, sev.LOW];
+    sevChart.update();
+
+    // Alert table
+    const tbody = document.getElementById('alert-table');
+    if (alerts.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#4a7a8a;padding:24px;">No alerts yet — monitoring traffic...</td></tr>';
+    } else {
+      tbody.innerHTML = alerts.map(a => `
+        <tr>
+          <td style="color:#4a7a8a;font-size:0.75rem;">${a.timestamp}</td>
+          <td class="attack-tag">${a.attack_type}</td>
+          <td class="src-ip">${a.src_ip}</td>
+          <td><span class="badge ${a.severity}">${a.severity}</span></td>
+          <td class="detail-cell" title="${a.detail}">${a.detail}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('status').textContent = 'LIVE';
+  } catch (e) {
+    document.getElementById('status').textContent = 'RECONNECTING...';
+  }
+}
+
+initCharts();
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
