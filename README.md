@@ -1,4 +1,4 @@
-# ⬡ NetGuard — Real-Time Network Intrusion Detection System
+#  NetGuard — Real-Time Network Intrusion Detection System
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-green?style=flat-square)
@@ -8,7 +8,7 @@ A lightweight, real-time **Network Intrusion Detection System (NIDS)** built in 
 
 ---
 
-## 🔍 What It Detects
+##  What It Detects
 
 | Attack | Description |
 |---|---|
@@ -20,7 +20,7 @@ A lightweight, real-time **Network Intrusion Detection System (NIDS)** built in 
 
 ---
 
-## 🏗 Architecture
+##  Architecture
 
 ```
 Live Traffic → Packet Sniffer (Scapy)
@@ -38,7 +38,7 @@ Live Traffic → Packet Sniffer (Scapy)
 
 ---
 
-## ⚡ Quick Start
+##  Quick Start
 
 ### 1. Clone & Install
 
@@ -67,7 +67,7 @@ sudo python3 simulations/simulate_attacks.py
 
 ---
 
-## 📁 Project Structure
+##  Project Structure
 
 ```
 netguard/
@@ -93,15 +93,14 @@ netguard/
 
 ---
 
-## 🧪 Run Tests
+##  Run Tests
 
 ```bash
 pytest tests/ -v
 ```
 
 ---
-
-## 📊 Generate PDF Report
+##  Generate PDF Report
 
 ```bash
 python3 -m src.report
@@ -109,17 +108,3 @@ python3 -m src.report
 
 ---
 
-## 🛡 Disclaimer
-
-This tool is for **educational and authorized security testing only**.  
-Only use it on networks and systems you own or have explicit permission to test.
-
----
-
-## 🔮 Future Improvements
-
-- ML-based anomaly detection (scikit-learn baseline modeling)
-- PCAP file replay for offline analysis
-- Email/Slack alert integrations
-- Packet rate visualization (time-series)
-- Integration with threat intelligence feeds (AbuseIPDB)
